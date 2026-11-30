@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FitPulse CRM — Entrenamiento Personal</title>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --wa: #25d366;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+body { background: var(--bg); color: var(--text); padding: 20px; }
+.container { max-width: 1280px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+header h1 { font-size: 1.6rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+header span.badge { background: var(--primary); color: #fff; font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; }
+.today { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+.header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+button, .btn { cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; text-decoration: none; display: inline-block; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: #f8fafc; }
+.btn-wa { background: var(--wa); color: #fff; }
+.btn-wa:hover { filter: brightness(0.95); }
+.btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.kpi-title { font-size: 0.85rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+.kpi-value { font-size: 2rem; font-weight: 700; margin-top: 8px; }
+.kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+@media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+.panel { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+.panel-header h2 { font-size: 1.15rem; }
+.controls { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; width: 100%; background: #fff;
+}
+.controls input { flex: 1; min-width: 200px; }
+.controls select { width: auto; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+tr:hover { background: #f8fafc; }
+small.muted, .muted { color: var(--muted); }
+.status { padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; display: inline-block; white-space: nowrap; }
+.status-activo { background: #dcfce7; color: var(--success); }
+.status-renovar { background: #fef3c7; color: var(--warning); }
+.status-inactivo { background: #fee2e2; color: var(--danger); }
+.task-list { display: flex; flex-direction: column; gap: 12px; }
+.task-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #f8fafc; }
+.task-item.urgent { border-left: 4px solid var(--danger); }
+.task-item.warning { border-left: 4px solid var(--warning); }
+.task-item.normal { border-left: 4px solid var(--primary); }
+.task-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+.task-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+.tag-auto { font-size: 0.7rem; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 20px; margin-left: 6px; font-weight: 600; }
+.task-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.empty { color: var(--muted); font-size: 0.9rem; padding: 12px 0; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 50; }
+.modal-backdrop.open { display: flex; }
+.modal { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; gap: 10px; }
+.modal h4 { margin-bottom: 8px; font-size: 0.95rem; }
+.box { background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+.form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.form-group label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; margin-bottom: 12px; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; }
+.client-info { font-size: 0.9rem; line-height: 1.7; margin-bottom: 16px; }
+.history-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; display: flex; justify-content: space-between; gap: 10px; }
+.history-meta { color: var(--muted); white-space: nowrap; }
+footer { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🏋️ FitPulse CRM <span class="badge">Entrenamiento Personal</span></h1>
+      <div class="today" id="today-label"></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" onclick="resetDemoData()">Restaurar datos demo</button>
+      <button class="btn-primary" onclick="openNewClientModal()">+ Nuevo cliente</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi-card">
+      <div class="kpi-title">Clientes activos</div>
+      <div class="kpi-value" id="kpi-active" style="color: var(--success);">0</div>
+      <div class="kpi-sub" id="kpi-active-sub">Con bono vigente y entrenando</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title" id="kpi-revenue-title">Ingresos del mes (€)</div>
+      <div class="kpi-value" id="kpi-revenue" style="color: var(--primary);">0 €</div>
+      <div class="kpi-sub" id="kpi-revenue-sub">Pagos registrados este mes</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">En riesgo / sin volver</div>
+      <div class="kpi-value" id="kpi-risk" style="color: var(--danger);">0</div>
+      <div class="kpi-sub" id="kpi-risk-sub">Por renovar o inactivos</div>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Cartera de clientes (<span id="client-count">0</span>)</h2>
+      </div>
+      <div class="controls">
+        <input type="text" id="search-input" placeholder="Buscar por nombre, objetivo o teléfono..." oninput="renderClients()" />
+        <select id="status-filter" onchange="renderClients()">
+          <option value="Todos">Todos los estados</option>
+          <option value="Activo">Activos</option>
+          <option value="Por renovar">Por renovar</option>
+          <option value="Inactivo">Inactivos</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Objetivo</th>
+              <th>Bono</th>
+              <th>Última visita</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="clients-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>📋 Qué hacer hoy (<span id="task-count">0</span>)</h2>
+      </div>
+      <div class="task-list" id="tasks-container"></div>
+    </section>
+  </div>
+
+  <footer>Demo con clientes ficticios · Los cambios se guardan en este navegador (localStorage) · «Restaurar datos demo» vuelve al estado inicial</footer>
+</div>
+
+<!-- Ficha de cliente -->
+<div class="modal-backdrop" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-client-name">Ficha de cliente</h3>
+      <button class="btn-outline btn-sm" onclick="closeModal('detail-modal')">✕</button>
+    </div>
+    <div id="modal-client-info" class="client-info"></div>
+
+    <h4>📌 Próximo seguimiento</h4>
+    <div class="box">
+      <div class="row">
+        <input type="text" id="task-input" placeholder="Ej: Llamar el jueves para revisar la dieta" />
+        <button class="btn-primary btn-sm" onclick="saveTask()">Guardar</button>
+      </div>
+    </div>
+
+    <h4>➕ Registrar visita, pago o contacto</h4>
+    <form onsubmit="addActivity(event)" class="box">
+      <input type="hidden" id="activity-client-id" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="activity-type">Tipo de registro</label>
+          <select id="activity-type" onchange="onActivityTypeChange()">
+            <option value="Sesión entrenada">Sesión entrenada</option>
+            <option value="Pago bono">Pago / renovación de bono</option>
+            <option value="Contacto WhatsApp">Contacto por WhatsApp</option>
+            <option value="Llamada">Llamada</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="activity-date">Fecha</label>
+          <input type="date" id="activity-date" />
+        </div>
+      </div>
+      <div class="form-grid" id="activity-plan-group" style="display:none;">
+        <div class="form-group">
+          <label for="activity-plan">Bono que paga</label>
+          <select id="activity-plan" onchange="onActivityTypeChange()"></select>
+        </div>
+        <div class="form-group">
+          <label for="activity-amount">Importe (€)</label>
+          <input type="number" id="activity-amount" value="0" min="0" step="1" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="activity-note">Notas</label>
+        <input type="text" id="activity-note" placeholder="Ej: Sube peso en sentadilla / Renueva bono 8 sesiones" />
+      </div>
+      <button type="submit" class="btn-primary btn-sm">Guardar registro</button>
+    </form>
+
+    <h4>🕒 Historial</h4>
+    <div id="modal-history"></div>
+  </div>
+</div>
+
+<!-- Nuevo cliente -->
+<div class="modal-backdrop" id="new-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nuevo cliente</h3>
+      <button class="btn-outline btn-sm" onclick="closeModal('new-modal')">✕</button>
+    </div>
+    <form onsubmit="createClient(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="new-name">Nombre completo</label>
+          <input type="text" id="new-name" required />
+        </div>
+        <div class="form-group">
+          <label for="new-phone">Teléfono (WhatsApp)</label>
+          <input type="text" id="new-phone" placeholder="600 000 000" required />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="new-goal">Objetivo principal</label>
+          <input type="text" id="new-goal" placeholder="Ej: Pérdida de peso" required />
+        </div>
+        <div class="form-group">
+          <label for="new-plan">Bono contratado</label>
+          <select id="new-plan"></select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="new-paid" checked /> Ya ha pagado el bono (Bizum / TPV)</label>
+      <div class="form-group">
+        <label for="new-task">Primer seguimiento (opcional)</label>
+        <input type="text" id="new-task" placeholder="Ej: Enviar rutina inicial por WhatsApp" />
+      </div>
+      <button type="submit" class="btn-primary">Crear ficha</button>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ---------- Configuración ---------- */
+const STORAGE_KEY = "fitpulse_crm_v2";
+const INACTIVE_DAYS = 30;          // sin actividad más de 30 días = Inactivo
+const FOLLOWUP_SNOOZE_DAYS = 7;    // tras contactar, la alerta automática se calla 7 días
+const PLANS = {
+  4:  { label: "Bono 4 sesiones",  price: 140 },
+  8:  { label: "Bono 8 sesiones",  price: 260 },
+  12: { label: "Bono 12 sesiones", price: 360 }
+};
+
+/* ---------- Fechas (en hora local, no UTC) ---------- */
+const pad = n => String(n).padStart(2, "0");
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const todayISO = () => toISO(new Date());
+function daysAgoISO(n) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return toISO(d); }
+const daysSince = iso => Math.round((parseISO(todayISO()) - parseISO(iso)) / 86400000);
+const fmtDate = iso => parseISO(iso).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+const relDays = n => n <= 0 ? "hoy" : n === 1 ? "ayer" : `hace ${n} días`;
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const euros = n => n.toLocaleString("es-ES") + " €";
+function waLink(phone) {
+  let digits = String(phone).replace(/\D/g, "");
+  if (digits.length === 9) digits = "34" + digits;
+  return `https://wa.me/${digits}`;
+}
+
+/* ---------- Datos demo (22 clientes ficticios) ----------
+   Las fechas se guardan como "hace N días" y se calculan al cargar,
+   así la demo se ve igual de viva abras la URL el día que la abras.
+   h: [tipo, díasAtrás, nota]  S = sesión, P = pago este mes, O = pago antiguo, C = contacto */
+const SEED = [
+  { id: 1,  name: "Laura Gómez",     phone: "612 345 678", goal: "Pérdida de peso",         plan: 8,  left: 4, visit: 2,  task: "Revisar peso y medidas el viernes", h: [["S", 2, "Circuito metabólico completado"], ["P", 28, "Renovación Bono 8 sesiones"]] },
+  { id: 2,  name: "Carlos Mendoza",  phone: "623 456 789", goal: "Hipertrofia",             plan: 12, left: 6, visit: 1,  task: "", h: [["S", 1, "Torso fuerza"], ["P", 25, "Pago por Bizum"]] },
+  { id: 3,  name: "Marta Sánchez",   phone: "634 567 890", goal: "Readaptación lumbar",     plan: 8,  left: 1, visit: 3,  task: "", h: [["S", 3, "Sin molestias lumbares"], ["P", 29, "Bono 8 sesiones"]] },
+  { id: 4,  name: "Javier Ruiz",     phone: "645 678 901", goal: "Preparación 10K",         plan: 4,  left: 2, visit: 4,  task: "", h: [["S", 4, "Series de velocidad"], ["P", 20, "Bono 4 sesiones"]] },
+  { id: 5,  name: "Elena Navarro",   phone: "656 789 012", goal: "Tonificación postparto",  plan: 8,  left: 3, visit: 43, task: "", h: [["S", 43, "Trabajo de suelo pélvico"], ["O", 62, "Bono 8 sesiones"]] },
+  { id: 6,  name: "David Torres",    phone: "667 890 123", goal: "Fuerza general",          plan: 8,  left: 5, visit: 2,  task: "", h: [["S", 2, "Pierna completa"], ["P", 26, "Transferencia recibida"]] },
+  { id: 7,  name: "Sofía Castro",    phone: "678 901 234", goal: "Pérdida de peso",         plan: 12, left: 0, visit: 5,  task: "", h: [["S", 5, "Última sesión del bono"], ["P", 28, "Bono 12 sesiones"]] },
+  { id: 8,  name: "Pablo Ortega",    phone: "689 012 345", goal: "Oposiciones Policía",     plan: 12, left: 7, visit: 0,  task: "Simulacro de dominadas y circuito el miércoles", h: [["S", 0, "14 dominadas estrictas"], ["P", 27, "Pago en efectivo"]] },
+  { id: 9,  name: "Lucía Morales",   phone: "690 123 456", goal: "Salud y movilidad",       plan: 4,  left: 2, visit: 45, task: "Escribir por WhatsApp para reactivar tras su viaje", h: [["C", 39, "Dice que está de viaje de trabajo"], ["S", 45, "Movilidad y estiramientos"], ["O", 60, "Bono 4 sesiones"]] },
+  { id: 10, name: "Alejandro Gil",   phone: "611 223 344", goal: "Hipertrofia",             plan: 8,  left: 4, visit: 3,  task: "", h: [["S", 3, "Empujes"], ["P", 22, "Bizum"]] },
+  { id: 11, name: "Carmen Vega",     phone: "622 334 455", goal: "Prevención osteoporosis", plan: 8,  left: 3, visit: 1,  task: "", h: [["S", 1, "Fuerza con cargas medias"], ["P", 24, "Pago con tarjeta"]] },
+  { id: 12, name: "Diego Herrera",   phone: "633 445 566", goal: "Pérdida de peso",         plan: 8,  left: 1, visit: 6,  task: "Confirmar si pasa al bono de 12 sesiones", h: [["S", 6, "-3,5 kg acumulados"], ["P", 29, "Bono 8 sesiones"]] },
+  { id: 13, name: "Beatriz Ramos",   phone: "644 556 677", goal: "Readaptación rodilla",    plan: 8,  left: 5, visit: 2,  task: "Pedir informe del traumatólogo", h: [["S", 2, "Isométricos de cuádriceps"], ["P", 18, "Bono 8 sesiones"]] },
+  { id: 14, name: "Sergio Molina",   phone: "655 667 788", goal: "Rendimiento pádel",       plan: 4,  left: 2, visit: 51, task: "Ofrecer sesión gratuita de reenganche", h: [["S", 51, "Agilidad y core"], ["O", 58, "Bono 4 sesiones"]] },
+  { id: 15, name: "Nuria Delgado",   phone: "666 778 899", goal: "Tonificación",            plan: 8,  left: 4, visit: 0,  task: "", h: [["S", 0, "Full body"], ["P", 21, "Bizum"]] },
+  { id: 16, name: "Raúl Jiménez",    phone: "677 889 900", goal: "Pérdida de peso",         plan: 12, left: 5, visit: 2,  task: "", h: [["S", 2, "Cardio HIIT + fuerza"], ["P", 27, "Bono 12 sesiones"]] },
+  { id: 17, name: "Patricia León",   phone: "688 990 011", goal: "Espalda sana",            plan: 4,  left: 0, visit: 4,  task: "", h: [["S", 4, "Movilidad torácica"], ["P", 26, "Bono 4 sesiones"]] },
+  { id: 18, name: "Óscar Blanco",    phone: "699 001 122", goal: "Preparación maratón",     plan: 8,  left: 4, visit: 1,  task: "", h: [["S", 1, "Fuerza reactiva de tobillo"], ["P", 23, "Transferencia"]] },
+  { id: 19, name: "Irene Iglesias",  phone: "610 112 233", goal: "Pérdida de peso",         plan: 8,  left: 4, visit: 46, task: "Llamar: dejó de venir tras cambiar de turno", h: [["S", 46, "Circuito de fuerza"], ["O", 55, "Bono 8 sesiones"]] },
+  { id: 20, name: "Manuel Cruz",     phone: "621 223 344", goal: "Fuerza general",          plan: 8,  left: 3, visit: 3,  task: "", h: [["S", 3, "Peso muerto 110 kg"], ["P", 19, "Bizum"]] },
+  { id: 21, name: "Cristina Prieto", phone: "632 334 455", goal: "Tonificación",            plan: 8,  left: 5, visit: 1,  task: "", h: [["S", 1, "Glúteo y core"], ["P", 16, "Tarjeta"]] },
+  { id: 22, name: "Alberto Peña",    phone: "643 445 566", goal: "Readaptación hombro",     plan: 4,  left: 1, visit: 5,  task: "Preguntar cómo va el manguito rotador y renovar", h: [["S", 5, "Rotadores externos"], ["P", 28, "Bono 4 sesiones"]] }
+];
+
+function buildSeed() {
+  // Los pagos "de este mes" se reparten entre el día 1 y hoy, para que el KPI
+  // de ingresos del mes salga completo sea el día que sea.
+  const dayOfMonth = new Date().getDate();
+  const payAgo = n => daysAgoISO(Math.round(n * (dayOfMonth - 1) / 29));
+  return SEED.map(s => ({
+    id: s.id, name: s.name, phone: s.phone, goal: s.goal,
+    plan: s.plan, sessionsLeft: s.left,
+    lastVisit: daysAgoISO(s.visit), createdAt: daysAgoISO(90),
+    nextTask: s.task, lastFollowUp: null,
+    history: s.h.map(([t, n, note]) => {
+      if (t === "S") return { date: daysAgoISO(n), type: "Sesión entrenada", amount: 0, note };
+      if (t === "C") return { date: daysAgoISO(n), type: "Contacto WhatsApp", amount: 0, note };
+      return { date: t === "P" ? payAgo(n) : daysAgoISO(n), type: "Pago bono", amount: PLANS[s.plan].price, note };
+    }).sort((a, b) => b.date.localeCompare(a.date))
+  }));
+}
+
+/* ---------- Persistencia ---------- */
+function loadClients() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(data)) return data;
+  } catch (e) { /* datos corruptos o localStorage bloqueado: usamos la demo */ }
+  return buildSeed();
+}
+let clients = loadClients();
+
+function saveToStorage() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(clients)); } catch (e) { /* modo privado, etc. */ }
+  refreshUI();
+}
+
+function resetDemoData() {
+  if (confirm(`¿Restaurar los ${SEED.length} clientes originales de la demo? Se perderán los cambios.`)) {
+    clients = buildSeed();
+    saveToStorage();
+  }
+}
+
+/* ---------- Reglas de negocio ---------- */
+function lastActivity(c) {
+  const dates = [c.createdAt, c.lastVisit, ...c.history.filter(h => h.type === "Pago bono").map(h => h.date)].filter(Boolean);
+  return dates.sort().pop();
+}
+function getStatus(c) {
+  if (daysSince(lastActivity(c)) > INACTIVE_DAYS) return "Inactivo";
+  if (c.sessionsLeft <= 1) return "Por renovar";
+  return "Activo";
+}
+const statusClass = s => s === "Activo" ? "status-activo" : s === "Por renovar" ? "status-renovar" : "status-inactivo";
+
+function buildTasks() {
+  const order = { urgent: 0, warning: 1, normal: 2 };
+  const tasks = [];
+  clients.forEach(c => {
+    const status = getStatus(c);
+    const level = status === "Inactivo" ? "urgent" : status === "Por renovar" ? "warning" : "normal";
+    if (c.nextTask && c.nextTask.trim()) {
+      tasks.push({ client: c, status, level, text: c.nextTask, auto: false });
+      return;
+    }
+    if (status === "Activo") return;
+    if (c.lastFollowUp && daysSince(c.lastFollowUp) < FOLLOWUP_SNOOZE_DAYS) return;
+    let text;
+    if (status === "Inactivo") text = `Lleva ${daysSince(lastActivity(c))} días sin venir: llamar para reactivar`;
+    else if (c.sessionsLeft <= 0) text = "Bono agotado: enviar enlace de pago por WhatsApp";
+    else text = "Le queda 1 sesión: ofrecer la renovación del bono";
+    tasks.push({ client: c, status, level, text, auto: true });
+  });
+  return tasks.sort((a, b) => order[a.level] - order[b.level] || a.client.name.localeCompare(b.client.name, "es"));
+}
+
+/* ---------- Pintado ---------- */
+function refreshUI() {
+  updateKPIs();
+  renderClients();
+  renderTasks();
+}
+
+function updateKPIs() {
+  const statuses = clients.map(getStatus);
+  const active = statuses.filter(s => s === "Activo").length;
+  const renew = statuses.filter(s => s === "Por renovar").length;
+  const inactive = statuses.filter(s => s === "Inactivo").length;
+  const month = todayISO().slice(0, 7);
+  const payments = clients.flatMap(c => c.history).filter(h => h.date.startsWith(month) && Number(h.amount) > 0);
+  const revenue = payments.reduce((sum, h) => sum + Number(h.amount), 0);
+  const monthName = new Date().toLocaleDateString("es-ES", { month: "long" });
+
+  $("kpi-active").textContent = active;
+  $("kpi-active-sub").textContent = `de ${clients.length} clientes en cartera`;
+  $("kpi-revenue-title").textContent = `Ingresos de ${monthName} (€)`;
+  $("kpi-revenue").textContent = euros(revenue);
+  $("kpi-revenue-sub").textContent = `${payments.length} pagos registrados este mes`;
+  $("kpi-risk").textContent = renew + inactive;
+  $("kpi-risk-sub").textContent = `${renew} por renovar · ${inactive} inactivos (+${INACTIVE_DAYS} días)`;
+}
+
+function renderClients() {
+  const q = norm($("search-input").value.trim());
+  const qDigits = q.replace(/\D/g, "");
+  const filter = $("status-filter").value;
+  const filtered = clients
+    .filter(c => {
+      const matchesSearch = !q || norm(c.name).includes(q) || norm(c.goal).includes(q) ||
+        (qDigits && c.phone.replace(/\D/g, "").includes(qDigits));
+      return matchesSearch && (filter === "Todos" || getStatus(c) === filter);
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+  $("client-count").textContent = filtered.length;
+  if (!filtered.length) {
+    $("clients-tbody").innerHTML = `<tr><td colspan="6" class="empty">No hay clientes que coincidan con la búsqueda.</td></tr>`;
+    return;
+  }
+  $("clients-tbody").innerHTML = filtered.map(c => {
+    const status = getStatus(c);
+    const visit = c.lastVisit
+      ? `${fmtDate(c.lastVisit)}<br><small class="muted">${relDays(daysSince(c.lastVisit))}</small>`
+      : `<span class="muted">Sin visitas aún</span>`;
+    return `
+      <tr>
+        <td><strong>${esc(c.name)}</strong><br><small class="muted">📞 ${esc(c.phone)}</small></td>
+        <td>${esc(c.goal)}</td>
+        <td>${PLANS[c.plan].label}<br><small class="muted">Quedan ${c.sessionsLeft} · ${PLANS[c.plan].price} €</small></td>
+        <td>${visit}</td>
+        <td><span class="status ${statusClass(status)}">${status}</span></td>
+        <td><button class="btn-outline btn-sm" onclick="openDetailModal(${c.id})">Abrir ficha</button></td>
+      </tr>`;
+  }).join("");
+}
+
+function renderTasks() {
+  const tasks = buildTasks();
+  $("task-count").textContent = tasks.length;
+  if (!tasks.length) {
+    $("tasks-container").innerHTML = `<p class="empty">🎉 ¡Todo al día! No hay seguimientos pendientes.</p>`;
+    return;
+  }
+  $("tasks-container").innerHTML = tasks.map(t => `
+    <div class="task-item ${t.level}">
+      <div class="task-top">
+        <span>${esc(t.client.name)}${t.auto ? '<span class="tag-auto">Alerta automática</span>' : ""}</span>
+        <span class="status ${statusClass(t.status)}">${t.status}</span>
+      </div>
+      <div class="task-desc">${esc(t.text)}</div>
+      <div class="task-actions">
+        <button class="btn-primary btn-sm" onclick="completeTask(${t.client.id})">✓ Hecho</button>
+        <a class="btn btn-wa btn-sm" href="${waLink(t.client.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="btn-outline btn-sm" onclick="openDetailModal(${t.client.id})">Ver ficha</button>
+      </div>
+    </div>`).join("");
+}
+
+/* ---------- Acciones ---------- */
+function completeTask(id) {
+  const task = buildTasks().find(t => t.client.id === id);
+  if (!task) return;
+  const c = task.client;
+  c.history.unshift({ date: todayISO(), type: "Seguimiento completado", amount: 0, note: task.text });
+  c.nextTask = "";
+  c.lastFollowUp = todayISO();
+  saveToStorage();
+}
+
+function openDetailModal(id) {
+  const c = clients.find(item => item.id === id);
+  if (!c) return;
+  const status = getStatus(c);
+  $("activity-client-id").value = c.id;
+  $("modal-client-name").innerHTML = `${esc(c.name)} <span class="status ${statusClass(status)}">${status}</span>`;
+  $("modal-client-info").innerHTML = `
+    <strong>Teléfono:</strong> ${esc(c.phone)} &nbsp;
+    <a class="btn btn-wa btn-sm" href="${waLink(c.phone)}" target="_blank" rel="noopener">Abrir WhatsApp</a><br>
+    <strong>Objetivo:</strong> ${esc(c.goal)}<br>
+    <strong>Bono:</strong> ${PLANS[c.plan].label} (${PLANS[c.plan].price} €) · <strong>Sesiones restantes:</strong> ${c.sessionsLeft}<br>
+    <strong>Última visita:</strong> ${c.lastVisit ? `${fmtDate(c.lastVisit)} (${relDays(daysSince(c.lastVisit))})` : "Sin visitas aún"}`;
+  $("task-input").value = c.nextTask || "";
+  $("activity-date").value = todayISO();
+  $("activity-plan").value = String(c.plan);
+  onActivityTypeChange();
+  renderHistory(c);
+  $("detail-modal").classList.add("open");
+}
+
+function renderHistory(c) {
+  $("modal-history").innerHTML = c.history.length ? c.history.map(h => `
+    <div class="history-item">
+      <div><strong>${esc(h.type)}</strong>${h.note ? ": " + esc(h.note) : ""}</div>
+      <div class="history-meta">
+        ${Number(h.amount) > 0 ? `<strong style="color:var(--success)">+${euros(Number(h.amount))}</strong> · ` : ""}${fmtDate(h.date)}
+      </div>
+    </div>`).join("") : `<p class="empty">Sin registros todavía.</p>`;
+}
+
+function saveTask() {
+  const c = clients.find(x => x.id === Number($("activity-client-id").value));
+  if (!c) return;
+  c.nextTask = $("task-input").value.trim();
+  saveToStorage();
+  openDetailModal(c.id);
+}
+
+function onActivityTypeChange() {
+  const isPay = $("activity-type").value === "Pago bono";
+  $("activity-plan-group").style.display = isPay ? "" : "none";
+  $("activity-amount").value = isPay ? PLANS[$("activity-plan").value].price : 0;
+}
+
+function addActivity(e) {
+  e.preventDefault();
+  const c = clients.find(x => x.id === Number($("activity-client-id").value));
+  if (!c) return;
+  const type = $("activity-type").value;
+  const date = $("activity-date").value || todayISO();
+  const amount = type === "Pago bono" ? Math.max(0, Number($("activity-amount").value) || 0) : 0;
+  const note = $("activity-note").value.trim();
+  const statusBefore = getStatus(c);
+
+  if (type === "Sesión entrenada") {
+    if (!c.lastVisit || date > c.lastVisit) c.lastVisit = date;
+    c.sessionsLeft = Math.max(0, c.sessionsLeft - 1);
+  }
+  if (type === "Pago bono") {
+    const plan = Number($("activity-plan").value);
+    c.plan = plan;
+    c.sessionsLeft += plan;                       // las sesiones que le quedaban se suman al nuevo bono
+    if (statusBefore !== "Activo") c.nextTask = ""; // la renovación resuelve el seguimiento pendiente
+  }
+  if (type === "Contacto WhatsApp" || type === "Llamada") {
+    if (!c.lastFollowUp || date > c.lastFollowUp) c.lastFollowUp = date;
+  }
+
+  c.history.unshift({ date, type, amount, note: note || (type === "Pago bono" ? PLANS[c.plan].label : "") });
+  c.history.sort((a, b) => b.date.localeCompare(a.date));
+  $("activity-note").value = "";
+  $("activity-type").value = "Sesión entrenada";
+  saveToStorage();
+  openDetailModal(c.id);
+}
+
+function openNewClientModal() {
+  $("new-modal").classList.add("open");
+  $("new-name").focus();
+}
+
+function createClient(e) {
+  e.preventDefault();
+  const plan = Number($("new-plan").value);
+  const paid = $("new-paid").checked;
+  const today = todayISO();
+  const c = {
+    id: Date.now(),
+    name: $("new-name").value.trim(),
+    phone: $("new-phone").value.trim(),
+    goal: $("new-goal").value.trim(),
+    plan,
+    sessionsLeft: paid ? plan : 0,
+    lastVisit: null,
+    createdAt: today,
+    nextTask: $("new-task").value.trim(),
+    lastFollowUp: null,
+    history: [{ date: today, type: "Alta en CRM", amount: 0, note: "Ficha creada" }]
+  };
+  if (paid) c.history.unshift({ date: today, type: "Pago bono", amount: PLANS[plan].price, note: `${PLANS[plan].label} (alta)` });
+  clients.push(c);
+  e.target.reset();
+  closeModal("new-modal");
+  saveToStorage();
+}
+
+function closeModal(id) { $(id).classList.remove("open"); }
+
+/* Cerrar modales con Escape o clic fuera */
+document.querySelectorAll(".modal-backdrop").forEach(b =>
+  b.addEventListener("click", e => { if (e.target === b) b.classList.remove("open"); }));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach(b => b.classList.remove("open"));
+});
+
+/* ---------- Arranque ---------- */
+const planOptions = Object.entries(PLANS).map(([k, p]) => `<option value="${k}">${p.label} (${p.price} €)</option>`).join("");
+$("new-plan").innerHTML = planOptions;
+$("activity-plan").innerHTML = planOptions;
+$("new-plan").value = "8";
+const todayText = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+$("today-label").textContent = "Hoy: " + todayText;
+refreshUI();
+</script>
+</body>
+</html>
